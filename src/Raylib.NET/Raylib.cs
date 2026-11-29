@@ -347,6 +347,13 @@ public static unsafe partial class Raylib
     public static partial string GetClipboardText();
 
     /// <summary>
+    /// Set clipboard image content
+    /// </summary>
+    [LibraryImport(LIBRARY, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial NativeBool SetClipboardImage(Image image);
+
+    /// <summary>
     /// Get clipboard image content
     /// </summary>
     [LibraryImport(LIBRARY, StringMarshalling = StringMarshalling.Utf8)]
