@@ -1008,6 +1008,13 @@ public static unsafe partial class Rlgl
     public static partial void GetGlTextureFormats(int format, ref uint glInternalFormat, ref uint glFormat, ref uint glType);
 
     /// <summary>
+    /// Get pixel data size in bytes (image or texture)
+    /// </summary>
+    [LibraryImport(LIBRARY, EntryPoint = "rlGetPixelDataSize", StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int GetPixelDataSize(int width, int height, int format);
+
+    /// <summary>
     /// Get name string for pixel format
     /// </summary>
     [LibraryImport(LIBRARY, EntryPoint = "rlGetPixelFormatName", StringMarshalling = StringMarshalling.Utf8)]
