@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 
 const raylib_dir = "../../lib/raylib";
 const raygui_dir = "../../lib/raygui";
@@ -88,7 +89,7 @@ fn buildRaylib(
 
     // On Linux (glibc) avoid _GNU_SOURCE, on glibc >= 2.38 it redirects sscanf(), strtol()...
     // to __isoc23_*() symbols, so the generated library fails to link with older glibc versions
-    if (os == .linux) {
+    if (os == .linux and !target.result.abi.isAndroid()) {
         mod.addCMacro("_DEFAULT_SOURCE", "");
     } else {
         mod.addCMacro("_GNU_SOURCE", "");
@@ -130,14 +131,64 @@ fn buildRaylib(
             mod.addCSourceFiles(.{ .files = &files, .flags = &flags });
         },
         .linux => {
-            mod.addCMacro("PLATFORM_DESKTOP_GLFW", "");
-            mod.addCMacro("GRAPHICS_API_OPENGL_43", "");
-            mod.addCMacro("_GLFW_WAYLAND", "");
-            mod.addSystemIncludePath(.{ .cwd_relative = "/usr/include" });
-            waylandGenerate(b, raylib);
+            if (target.result.abi.isAndroid()) {
+                // zig ships no bionic, so hand it the NDK paths through a libc installation file
+                const ndk = b.graph.environ_map.get("ANDROID_NDK") orelse
+                    @panic("android builds need ANDROID_NDK set to the Android NDK root");
+                const ndk_host = switch (builtin.target.os.tag) {
+                    .windows => "windows-x86_64",
+                    .macos => "darwin-x86_64",
+                    else => "linux-x86_64",
+                };
+                const triple = switch (target.result.cpu.arch) {
+                    .aarch64 => "aarch64-linux-android",
+                    .x86_64 => "x86_64-linux-android",
+                    else => @panic("android only supports aarch64 and x86_64"),
+                };
+                const sysroot = b.fmt("{s}/toolchains/llvm/prebuilt/{s}/sysroot", .{ ndk, ndk_host });
+                const libdir = b.fmt("{s}/usr/lib/{s}/{d}", .{
+                    sysroot,
+                    triple,
+                    target.result.os.version_range.linux.android,
+                });
+                const glue = b.fmt("{s}/sources/android/native_app_glue", .{ndk});
+                raylib.setLibCFile(b.addWriteFiles().add("android-libc.txt", b.fmt(
+                    \\include_dir={0s}/usr/include
+                    \\sys_include_dir={0s}/usr/include/{1s}
+                    \\gcc_dir={2s}
+                    \\crt_dir={2s}
+                    \\msvc_lib_dir=
+                    \\kernel32_lib_dir=
+                    \\darwin_sdk_dir=
+                    \\
+                , .{ sysroot, triple, libdir })));
 
-            const files = sources ++ [_][]const u8{raylib_dir ++ "/src/rglfw.c"};
-            mod.addCSourceFiles(.{ .files = &files, .flags = &flags });
+                mod.addCMacro("PLATFORM_ANDROID", "");
+                mod.addCMacro("GRAPHICS_API_OPENGL_ES2", "");
+                mod.addIncludePath(.{ .cwd_relative = glue });
+                mod.addLibraryPath(.{ .cwd_relative = libdir });
+                mod.linkSystemLibrary("log", .{});
+                mod.linkSystemLibrary("android", .{});
+                mod.linkSystemLibrary("EGL", .{});
+                mod.linkSystemLibrary("GLESv2", .{});
+                mod.linkSystemLibrary("OpenSLES", .{});
+
+                mod.addCSourceFiles(.{ .files = &sources, .flags = &flags });
+                // ANativeActivity_onCreate, the .so entry point, lives in the NDK glue
+                mod.addCSourceFile(.{
+                    .file = .{ .cwd_relative = b.fmt("{s}/android_native_app_glue.c", .{glue}) },
+                    .flags = &flags,
+                });
+            } else {
+                mod.addCMacro("PLATFORM_DESKTOP_GLFW", "");
+                mod.addCMacro("GRAPHICS_API_OPENGL_43", "");
+                mod.addCMacro("_GLFW_WAYLAND", "");
+                mod.addSystemIncludePath(.{ .cwd_relative = "/usr/include" });
+                waylandGenerate(b, raylib);
+
+                const files = sources ++ [_][]const u8{raylib_dir ++ "/src/rglfw.c"};
+                mod.addCSourceFiles(.{ .files = &files, .flags = &flags });
+            }
         },
         .macos => {
             // macOS only supports OpenGL up to 4.1, so use the 3.3 backend there

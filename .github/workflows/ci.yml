@@ -68,6 +68,18 @@ jobs:
           - runtime: browser-wasm
             config: Release
             os: ubuntu-latest
+          - runtime: android-arm64
+            config: Debug
+            os: ubuntu-latest
+          - runtime: android-arm64
+            config: Release
+            os: ubuntu-latest
+          - runtime: android-x64
+            config: Debug
+            os: ubuntu-latest
+          - runtime: android-x64
+            config: Release
+            os: ubuntu-latest
           - runtime: osx-x64
             config: Debug
             os: macos-15
@@ -121,6 +133,22 @@ jobs:
         uses: mymindstorm/setup-emsdk@v14
         with:
           actions-cache-folder: 'emsdk-cache'
+
+      - name: Cache Android NDK
+        if: startsWith(matrix.runtime, 'android-')
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ndk
+          key: android-ndk-r27c-linux
+
+      - name: Setup Android NDK
+        if: startsWith(matrix.runtime, 'android-')
+        run: |
+          if [ ! -d "$RUNNER_TEMP/ndk/android-ndk-r27c" ]; then
+            curl -sSLo "$RUNNER_TEMP/android-ndk.zip" https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+            unzip -q "$RUNNER_TEMP/android-ndk.zip" -d "$RUNNER_TEMP/ndk"
+          fi
+          echo "ANDROID_NDK=$RUNNER_TEMP/ndk/android-ndk-r27c" >> $GITHUB_ENV
 
       - name: Build Natives
         run: dotnet build -c ${{ matrix.config }} -r ${{ matrix.runtime }}

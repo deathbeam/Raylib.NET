@@ -104,6 +104,16 @@
                 <ZigArgs>--sysroot "$(EMSDK)/upstream/emscripten"</ZigArgs>
             </PropertyGroup>
         </When>
+        <When Condition="$(RuntimeIdentifier) == 'android-arm64'">
+            <PropertyGroup>
+                <ZigIdentifier>aarch64-linux-android.33</ZigIdentifier>
+            </PropertyGroup>
+        </When>
+        <When Condition="$(RuntimeIdentifier) == 'android-x64'">
+            <PropertyGroup>
+                <ZigIdentifier>x86_64-linux-android.33</ZigIdentifier>
+            </PropertyGroup>
+        </When>
         <Otherwise>
             <PropertyGroup>
                 <ZigIdentifier>$(RuntimeIdentifier)</ZigIdentifier>
