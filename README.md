@@ -24,6 +24,7 @@
 - OSX x64/arm64
 - Linux x64/x86/arm64
 - Browser WASM (using [NativeAOT-LLVM](https://github.com/dotnet/runtimelab/tree/feature/NativeAOT-LLVM))
+- Android arm64/x64 (native library only)
 
 ### Use as dependency
 
@@ -92,6 +93,8 @@ dotnet build -r linux-x64
 dotnet build -r linux-x86 # requires i386 libraries for dependencies (X11, etc)
 dotnet build -r linux-arm64 # requires arm64 libraries for dependencies (X11, etc)
 dotnet build -r browser-wasm # requires EMSDK
+dotnet build -r android-arm64 # requires ANDROID_NDK
+dotnet build -r android-x64 # requires ANDROID_NDK
 ```
 
 `browser-wasm` requires `EMSDK`:
@@ -102,4 +105,10 @@ cd emsdk
 ./emsdk install latest
 ./emsdk activate latest
 export EMSDK=$PWD
+```
+
+`android-*` requires `ANDROID_NDK` pointing at an extracted [Android NDK](https://developer.android.com/ndk/downloads) (r27c or newer):
+
+```sh
+export ANDROID_NDK=/path/to/android-ndk-r27c
 ```
